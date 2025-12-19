@@ -1,0 +1,37 @@
+const express = require("express");
+const fs = require("fs");
+const app = express();
+
+app.use(express.json());
+app.use(express.static("public"));
+
+const DATA_FILE = "data.json";
+
+function readData() {
+  if (!fs.existsSync(DATA_FILE)) return [];
+  return JSON.parse(fs.readFileSync(DATA_FILE));
+}
+
+function nextCardId(data) {
+  if (data.length === 0) return "0001";
+  return String(parseInt(data[data.length - 1].cardid) + 1).padStart(4, "0");
+}
+
+// New registration
+app.post("/register", (req, res) => {
+  const data = readData();
+  const cardid = nextCardId(data);
+  req.body.cardid = cardid;
+  data.push(req.body);
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  res.json({ cardid });
+});
+
+// Admin dashboard
+app.get("/admin-data", (req, res) => {
+  res.json(readData());
+});
+
+app.listen(3000, () =>
+  console.log("Server running on http://localhost:3000")
+);
